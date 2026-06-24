@@ -19,7 +19,14 @@ export async function POST(
 
     // Verify attempt belongs to student and is in progress
     const attempt = await prisma.attempt.findUnique({
-      where: { id: attemptId }
+      where: { id: attemptId },
+      include: {
+        answers: {
+          include: {
+            question: true
+          }
+        }
+      }
     });
 
     if (!attempt || attempt.studentId !== studentId) {
@@ -30,16 +37,38 @@ export async function POST(
       return NextResponse.json({ error: "Attempt already submitted" }, { status: 400 });
     }
 
-    // Mark as submitted (Grading will be implemented in Phase 6)
+    // Auto-grade MCQ and TRUE_FALSE answers
+    let runningScore = 0;
+
+    for (const answer of attempt.answers) {
+      const question = answer.question;
+      if (question.type === "MCQ" || question.type === "TRUE_FALSE") {
+        const isCorrect = answer.studentAnswer === question.correctAnswer;
+        if (isCorrect) {
+          runningScore += 1;
+        }
+
+        await prisma.answer.update({
+          where: { id: answer.id },
+          data: { isCorrect }
+        });
+      }
+    }
+
+    const maxScore = JSON.parse(attempt.questionOrder).length;
+
+    // Mark as submitted and save partial score
     await prisma.attempt.update({
       where: { id: attemptId },
       data: {
         status: "SUBMITTED",
-        submittedAt: new Date()
+        submittedAt: new Date(),
+        score: runningScore,
+        maxScore: maxScore
       }
     });
 
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ success: true, score: runningScore, maxScore: maxScore });
   } catch (error) {
     console.error("Submit error:", error);
     return NextResponse.json({ error: "Submission failed" }, { status: 500 });
