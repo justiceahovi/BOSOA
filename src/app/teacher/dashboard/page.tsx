@@ -1,20 +1,93 @@
 import Link from "next/link";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { redirect } from "next/navigation";
 
-export default function TeacherDashboard() {
+export default async function TeacherDashboard() {
+  const session = await getServerSession(authOptions);
+  
+  if (!session || (session.user as any).role !== "TEACHER") {
+    redirect("/login");
+  }
+
+  const quizzes = await prisma.quiz.findMany({
+    where: { teacherId: (session.user as any).id },
+    orderBy: { createdAt: "desc" },
+    include: {
+      _count: {
+        select: { questions: true }
+      }
+    }
+  });
+
   return (
-    <div className="p-8">
-      <h1 className="text-2xl font-bold mb-4">Teacher Dashboard</h1>
-      <p className="mb-8">Welcome to the teacher area.</p>
+    <div className="p-8 max-w-5xl mx-auto">
+      <div className="flex justify-between items-center mb-6">
+        <h1 className="text-3xl font-bold">Teacher Dashboard</h1>
+      </div>
       
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Link href="/teacher/materials" className="block p-6 bg-white border rounded-lg shadow hover:bg-gray-50">
+      <p className="mb-8 text-gray-600">Welcome to the teacher area. Manage your materials and quizzes here.</p>
+      
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-10">
+        <Link href="/teacher/materials" className="block p-6 bg-white border rounded-lg shadow hover:bg-gray-50 transition">
           <h2 className="text-xl font-semibold mb-2">Materials</h2>
           <p className="text-gray-600">Upload and manage source materials for AI quiz generation.</p>
         </Link>
-        <Link href="/teacher/quizzes" className="block p-6 bg-white border rounded-lg shadow hover:bg-gray-50">
-          <h2 className="text-xl font-semibold mb-2">Quizzes</h2>
-          <p className="text-gray-600">Create and manage your quizzes.</p>
+      </div>
+
+      <div className="flex justify-between items-center mb-4">
+        <h2 className="text-2xl font-semibold">Your Quizzes</h2>
+        <Link href="/teacher/quizzes/new" className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition">
+          Create New Quiz
         </Link>
+      </div>
+
+      <div className="bg-white border rounded-lg shadow overflow-hidden">
+        {quizzes.length === 0 ? (
+          <div className="p-8 text-center text-gray-500">
+            You haven't created any quizzes yet. Click "Create New Quiz" to get started.
+          </div>
+        ) : (
+          <table className="min-w-full divide-y divide-gray-200">
+            <thead className="bg-gray-50">
+              <tr>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Title</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Subject / Topic</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Questions</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="bg-white divide-y divide-gray-200">
+              {quizzes.map((quiz) => (
+                <tr key={quiz.id} className="hover:bg-gray-50">
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="font-medium text-gray-900">{quiz.title}</div>
+                    <div className="text-sm text-gray-500">{quiz.difficulty}</div>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="text-sm text-gray-900">{quiz.subject}</div>
+                    <div className="text-sm text-gray-500">{quiz.topic}</div>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    {quiz._count.questions}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${quiz.isPublished ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}`}>
+                      {quiz.isPublished ? 'Published' : 'Draft'}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                    <Link href={`/teacher/quizzes/${quiz.id}`} className="text-blue-600 hover:text-blue-900">
+                      Edit
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </div>
     </div>
   )
