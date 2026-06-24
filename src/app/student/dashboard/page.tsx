@@ -107,24 +107,41 @@ export default async function StudentDashboard() {
         {/* Completed */}
         {completed.length > 0 && (
           <div>
-            <h2 className="text-2xl font-semibold mb-4 text-green-600">Completed</h2>
+            <h2 className="text-2xl font-semibold mb-4 text-green-600">Attempt History</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {completed.map(attempt => {
                 const assignment = assignments.find(a => a.quizId === attempt.quizId);
                 const quiz = assignment?.quiz;
+                const percent = (attempt.score !== null && attempt.maxScore) 
+                  ? Math.round((attempt.score / attempt.maxScore) * 100) 
+                  : null;
+
                 return (
-                  <div key={attempt.id} className="bg-gray-50 border rounded-lg p-6 opacity-75">
-                    <h3 className="font-bold text-lg mb-1">{quiz?.title || "Unknown Quiz"}</h3>
-                    <p className="text-sm text-gray-500 mb-4">{quiz?.subject} - {quiz?.topic}</p>
-                    <div className="flex justify-between items-center text-sm">
-                      <span className="font-medium text-gray-700">Status: {attempt.status}</span>
-                      <Link 
-                        href={`/student/attempt/${attempt.id}`}
-                        className="text-blue-600 hover:underline"
-                      >
-                        View Results
-                      </Link>
+                  <div key={attempt.id} className="bg-white border rounded-lg shadow p-6 border-l-4 border-l-green-500 flex flex-col justify-between">
+                    <div>
+                      <div className="flex justify-between items-start mb-2">
+                        <h3 className="font-bold text-lg leading-tight w-2/3">{quiz?.title || "Unknown Quiz"}</h3>
+                        {percent !== null && (
+                          <span className={`px-2 py-1 text-sm font-bold rounded-full ${percent >= 70 ? 'bg-green-100 text-green-800' : percent >= 40 ? 'bg-yellow-100 text-yellow-800' : 'bg-red-100 text-red-800'}`}>
+                            {percent}%
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-sm text-gray-500 mb-4">{quiz?.subject} - {quiz?.topic}</p>
+                      
+                      <div className="text-sm text-gray-600 mb-4 space-y-1">
+                        <p>Score: <strong>{attempt.score !== null ? `${attempt.score} / ${attempt.maxScore}` : 'Pending'}</strong></p>
+                        <p>Status: <span className={attempt.status === 'GRADED' ? 'text-green-600 font-semibold' : 'text-yellow-600 font-semibold'}>{attempt.status === 'GRADED' ? 'Fully Graded' : 'Pending Review'}</span></p>
+                        {attempt.submittedAt && <p>Submitted: {attempt.submittedAt.toLocaleDateString()}</p>}
+                      </div>
                     </div>
+                    
+                    <Link 
+                      href={`/student/attempt/${attempt.id}`}
+                      className="w-full text-center py-2 border border-gray-300 text-gray-700 rounded hover:bg-gray-50 transition block"
+                    >
+                      View Full Results
+                    </Link>
                   </div>
                 );
               })}
