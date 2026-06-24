@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
+import LogoutButton from "@/components/LogoutButton";
 
 export default async function TeacherDashboard() {
   const session = await getServerSession(authOptions);
@@ -25,14 +26,19 @@ export default async function TeacherDashboard() {
     <div className="p-8 max-w-5xl mx-auto">
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-3xl font-bold">Teacher Dashboard</h1>
+        <LogoutButton />
       </div>
       
-      <p className="mb-8 text-gray-600">Welcome to the teacher area. Manage your materials and quizzes here.</p>
+      <p className="mb-8 text-gray-600">Welcome to the teacher area. Manage your materials, students, and quizzes here.</p>
       
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-10">
         <Link href="/teacher/materials" className="block p-6 bg-white border rounded-lg shadow hover:bg-gray-50 transition">
           <h2 className="text-xl font-semibold mb-2">Materials</h2>
           <p className="text-gray-600">Upload and manage source materials for AI quiz generation.</p>
+        </Link>
+        <Link href="/teacher/students" className="block p-6 bg-white border rounded-lg shadow hover:bg-gray-50 transition">
+          <h2 className="text-xl font-semibold mb-2">Students</h2>
+          <p className="text-gray-600">Create student accounts and manage your roster.</p>
         </Link>
       </div>
 
@@ -79,6 +85,11 @@ export default async function TeacherDashboard() {
                     </span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                    {quiz.isPublished && (
+                      <Link href={`/teacher/quizzes/${quiz.id}/assign`} className="text-green-600 hover:text-green-900 mr-4">
+                        Assign
+                      </Link>
+                    )}
                     <Link href={`/teacher/quizzes/${quiz.id}`} className="text-blue-600 hover:text-blue-900">
                       Edit
                     </Link>

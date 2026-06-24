@@ -15,7 +15,8 @@ export async function GET(req: NextRequest, props: { params: Promise<{ id: strin
     include: {
       questions: {
         orderBy: { order: "asc" }
-      }
+      },
+      assignments: true
     }
   });
 
