@@ -1,0 +1,121 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                 String   @id @default(cuid())
+  username           String   @unique
+  passwordHash       String
+  role               String   // TEACHER or STUDENT
+  createdByTeacherId String?
+  createdAt          DateTime @default(now())
+
+  // Relations
+  materials       Material[]       @relation("TeacherMaterials")
+  quizzes         Quiz[]           @relation("TeacherQuizzes")
+  attempts        Attempt[]        @relation("StudentAttempts")
+  quizAssignments QuizAssignment[] @relation("StudentAssignments")
+}
+
+model Material {
+  id            String   @id @default(cuid())
+  teacherId     String
+  filename      String
+  fileType      String
+  extractedText String
+  uploadedAt    DateTime @default(now())
+
+  // Relations
+  teacher User   @relation("TeacherMaterials", fields: [teacherId], references: [id])
+  quizzes Quiz[] @relation("QuizMaterial")
+}
+
+model Quiz {
+  id               String   @id @default(cuid())
+  teacherId        String
+  title            String
+  subject          String
+  topic            String
+  difficulty       String   // EASY, MEDIUM, HARD
+  numQuestions     Int
+  sourceMaterialId String?
+  timeLimitMinutes Int?
+  createdAt        DateTime @default(now())
+  isPublished      Boolean  @default(false)
+
+  // Relations
+  teacher        User             @relation("TeacherQuizzes", fields: [teacherId], references: [id])
+  sourceMaterial Material?        @relation("QuizMaterial", fields: [sourceMaterialId], references: [id])
+  questions      Question[]
+  assignments    QuizAssignment[]
+  attempts       Attempt[]
+}
+
+model Question {
+  id            String  @id @default(cuid())
+  quizId        String
+  type          String  // MCQ, TRUE_FALSE, SHORT_ANSWER
+  text          String
+  options       String? // JSON string for MCQ
+  correctAnswer String
+  explanation   String?
+  difficulty    String
+  order         Int
+
+  // Relations
+  quiz    Quiz     @relation(fields: [quizId], references: [id])
+  answers Answer[]
+}
+
+model QuizAssignment {
+  id         String    @id @default(cuid())
+  quizId     String
+  studentId  String
+  accessCode String?
+  dueDate    DateTime?
+
+  // Relations
+  quiz    Quiz @relation(fields: [quizId], references: [id])
+  student User @relation("StudentAssignments", fields: [studentId], references: [id])
+}
+
+model Attempt {
+  id            String    @id @default(cuid())
+  quizId        String
+  studentId     String
+  startedAt     DateTime  @default(now())
+  submittedAt   DateTime?
+  questionOrder String    // JSON array of question IDs
+  score         Float?
+  maxScore      Float?
+  status        String    // IN_PROGRESS, SUBMITTED, GRADED
+
+  // Relations
+  quiz    Quiz     @relation(fields: [quizId], references: [id])
+  student User     @relation("StudentAttempts", fields: [studentId], references: [id])
+  answers Answer[]
+}
+
+model Answer {
+  id                   String   @id @default(cuid())
+  attemptId            String
+  questionId           String
+  studentAnswer        String
+  isCorrect            Boolean?
+  aiGradeScore         Float?
+  aiGradeFeedback      String?
+  teacherOverrideScore Float?
+  teacherOverrideNote  String?
+
+  // Relations
+  attempt  Attempt  @relation(fields: [attemptId], references: [id])
+  question Question @relation(fields: [questionId], references: [id])
+}

@@ -15,14 +15,14 @@ Update this file after every phase. Agents should read it before starting work a
 ---
 
 ## Phase 1 — Project Scaffold + DB + Auth
-- [ ] Next.js project scaffolded (App Router, TypeScript, Tailwind)
-- [ ] Prisma + SQLite configured
-- [ ] Full data model implemented (Section 4 of architecture doc, incl. timeLimitMinutes, questionOrder, createdByTeacherId)
-- [ ] Initial migration run
-- [ ] NextAuth credentials provider working (TEACHER/STUDENT roles)
-- [ ] Route protection middleware (teacher vs student areas)
-- [ ] Demo teacher account seeded
-- **Notes / blockers:**
+- [x] Next.js project scaffolded (App Router, TypeScript, Tailwind)
+- [x] Prisma + SQLite configured
+- [x] Full data model implemented (Section 4 of architecture doc, incl. timeLimitMinutes, questionOrder, createdByTeacherId)
+- [x] Initial migration run
+- [x] NextAuth credentials provider working (TEACHER/STUDENT roles)
+- [x] Route protection middleware (teacher vs student areas)
+- [x] Demo teacher account seeded
+- **Notes / blockers:** Downgraded to Prisma 5 to avoid driver adapter complexities with NextAuth on Windows.
 
 ## Phase 2 — Teacher: Material Upload + Text Extraction
 - [ ] Upload form (PDF, .docx, .txt)
