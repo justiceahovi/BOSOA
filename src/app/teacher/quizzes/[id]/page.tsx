@@ -23,6 +23,18 @@ export default function QuizEditorPage({ params }: { params: Promise<{ id: strin
     difficulty: "MEDIUM"
   });
 
+  // AI Generation State
+  const [showAIModal, setShowAIModal] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [regeneratingId, setRegeneratingId] = useState<string | null>(null);
+  const [materials, setMaterials] = useState<any[]>([]);
+  const [aiForm, setAiForm] = useState({
+    difficulty: "MEDIUM",
+    numQuestions: 5,
+    typeMix: "Mixed Multiple Choice, True/False, and Short Answer",
+    materialId: ""
+  });
+
   const fetchQuiz = async () => {
     try {
       const res = await fetch(`/api/quizzes/${id}`);
@@ -141,6 +153,68 @@ export default function QuizEditorPage({ params }: { params: Promise<{ id: strin
     }
   };
 
+  const fetchMaterials = async () => {
+    try {
+      const res = await fetch("/api/materials");
+      if (res.ok) {
+        const data = await res.json();
+        setMaterials(Array.isArray(data) ? data : []);
+      }
+    } catch (err) {
+      console.error("Failed to fetch materials", err);
+    }
+  };
+
+  const handleOpenAIModal = () => {
+    setAiForm({ ...aiForm, difficulty: quiz.difficulty });
+    fetchMaterials();
+    setShowAIModal(true);
+  };
+
+  const handleAIGenerate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsGenerating(true);
+    try {
+      const res = await fetch(`/api/quizzes/${quiz.id}/generate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          subject: quiz.subject,
+          topic: quiz.topic,
+          ...aiForm,
+          materialId: aiForm.materialId || undefined
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to generate questions");
+      setShowAIModal(false);
+      fetchQuiz();
+    } catch (err: any) {
+      alert(err.message);
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  const handleRegenerateQuestion = async (qId: string) => {
+    if (!confirm("Are you sure you want to AI-regenerate this question? The current content will be replaced.")) return;
+    setRegeneratingId(qId);
+    try {
+      const res = await fetch(`/api/quizzes/${quiz.id}/questions/${qId}/regenerate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ materialId: aiForm.materialId || undefined })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to regenerate question");
+      fetchQuiz();
+    } catch (err: any) {
+      alert(err.message);
+    } finally {
+      setRegeneratingId(null);
+    }
+  };
+
   const handleReorder = async (qId: string, currentOrder: number, direction: 'up' | 'down') => {
     const targetOrder = direction === 'up' ? currentOrder - 1 : currentOrder + 1;
     if (targetOrder < 0 || targetOrder >= quiz.questions.length) return;
@@ -233,14 +307,101 @@ export default function QuizEditorPage({ params }: { params: Promise<{ id: strin
         <div className="flex justify-between items-center mb-6">
           <h2 className="text-xl font-bold">Questions ({quiz.questions?.length || 0})</h2>
           {!showQuestionForm && (
-            <button
-              onClick={() => { resetQForm(); setShowQuestionForm(true); }}
-              className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition"
-            >
-              Add Question
-            </button>
+            <div className="space-x-3">
+              <button
+                onClick={handleOpenAIModal}
+                className="px-4 py-2 bg-purple-600 text-white rounded hover:bg-purple-700 transition font-medium"
+              >
+                ✨ AI Generate
+              </button>
+              <button
+                onClick={() => { resetQForm(); setShowQuestionForm(true); }}
+                className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition"
+              >
+                Add Question
+              </button>
+            </div>
           )}
         </div>
+
+        {/* AI Generation Modal */}
+        {showAIModal && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+            <div className="bg-white rounded-lg p-6 max-w-md w-full shadow-xl">
+              <h3 className="text-xl font-bold mb-4 flex items-center">
+                ✨ Generate Questions with AI
+              </h3>
+              <form onSubmit={handleAIGenerate}>
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium mb-1">Difficulty</label>
+                    <select
+                      value={aiForm.difficulty}
+                      onChange={(e) => setAiForm({ ...aiForm, difficulty: e.target.value })}
+                      className="w-full p-2 border rounded"
+                    >
+                      <option value="EASY">Easy</option>
+                      <option value="MEDIUM">Medium</option>
+                      <option value="HARD">Hard</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium mb-1">Number of Questions</label>
+                    <input
+                      type="number"
+                      min="1"
+                      max="20"
+                      value={aiForm.numQuestions}
+                      onChange={(e) => setAiForm({ ...aiForm, numQuestions: parseInt(e.target.value) })}
+                      className="w-full p-2 border rounded"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium mb-1">Question Type Mix</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. 3 MCQ, 2 Short Answer"
+                      value={aiForm.typeMix}
+                      onChange={(e) => setAiForm({ ...aiForm, typeMix: e.target.value })}
+                      className="w-full p-2 border rounded"
+                    />
+                    <p className="text-xs text-gray-500 mt-1">Describe the types of questions you want.</p>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium mb-1">Source Material (Optional)</label>
+                    <select
+                      value={aiForm.materialId}
+                      onChange={(e) => setAiForm({ ...aiForm, materialId: e.target.value })}
+                      className="w-full p-2 border rounded"
+                    >
+                      <option value="">-- No Material (Use AI Knowledge) --</option>
+                      {materials.map((m) => (
+                        <option key={m.id} value={m.id}>{m.filename}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+                <div className="mt-6 flex justify-end space-x-3">
+                  <button
+                    type="button"
+                    onClick={() => setShowAIModal(false)}
+                    className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded"
+                    disabled={isGenerating}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isGenerating}
+                    className="px-4 py-2 bg-purple-600 text-white rounded hover:bg-purple-700 disabled:opacity-50 flex items-center"
+                  >
+                    {isGenerating ? "Generating..." : "Generate"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
 
         {/* Question Form */}
         {showQuestionForm && (
@@ -405,6 +566,13 @@ export default function QuizEditorPage({ params }: { params: Promise<{ id: strin
                       {q.type.replace('_', ' ')}
                     </span>
                     <div className="space-x-2">
+                      <button 
+                        onClick={() => handleRegenerateQuestion(q.id)} 
+                        disabled={regeneratingId === q.id}
+                        className="text-sm text-purple-600 hover:underline disabled:opacity-50"
+                      >
+                        {regeneratingId === q.id ? "Regenerating..." : "✨ Regenerate"}
+                      </button>
                       <button onClick={() => startEditQuestion(q)} className="text-sm text-blue-600 hover:underline">Edit</button>
                       <button onClick={() => handleDeleteQuestion(q.id)} className="text-sm text-red-600 hover:underline">Delete</button>
                     </div>
