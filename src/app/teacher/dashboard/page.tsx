@@ -86,9 +86,14 @@ export default async function TeacherDashboard() {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                     {quiz.isPublished && (
-                      <Link href={`/teacher/quizzes/${quiz.id}/assign`} className="text-green-600 hover:text-green-900 mr-4">
-                        Assign
-                      </Link>
+                      <>
+                        <Link href={`/teacher/quizzes/${quiz.id}/assign`} className="text-green-600 hover:text-green-900 mr-4">
+                          Assign
+                        </Link>
+                        <Link href={`/teacher/quizzes/${quiz.id}/attempts`} className="text-purple-600 hover:text-purple-900 mr-4">
+                          Attempts
+                        </Link>
+                      </>
                     )}
                     <Link href={`/teacher/quizzes/${quiz.id}`} className="text-blue-600 hover:text-blue-900">
                       Edit
