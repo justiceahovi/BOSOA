@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
+import { ConfirmModal } from "@/components/ConfirmModal";
 
 export default function QuizClient({ attempt, quiz, questions, initialAnswers }: any) {
   const router = useRouter();
@@ -17,6 +18,18 @@ export default function QuizClient({ attempt, quiz, questions, initialAnswers }:
   const [timeLeft, setTimeLeft] = useState<number | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  const [confirmModal, setConfirmModal] = useState<{
+    isOpen: boolean;
+    title: string;
+    message: string;
+    onConfirm: () => void;
+  }>({
+    isOpen: false,
+    title: "",
+    message: "",
+    onConfirm: () => {},
+  });
 
   // Initialize timer
   useEffect(() => {
@@ -66,11 +79,24 @@ export default function QuizClient({ attempt, quiz, questions, initialAnswers }:
     }
   };
 
-  const handleSubmit = async (isAutoSubmit = false) => {
-    if (!isAutoSubmit && !confirm("Are you sure you want to submit your quiz? You cannot change your answers after submitting.")) {
+  const handleSubmit = (isAutoSubmit = false) => {
+    if (!isAutoSubmit) {
+      setConfirmModal({
+        isOpen: true,
+        title: "Submit Quiz",
+        message: "Are you sure you want to submit your quiz? You cannot change your answers after submitting.",
+        onConfirm: () => {
+          setConfirmModal(prev => ({ ...prev, isOpen: false }));
+          executeSubmit();
+        }
+      });
       return;
     }
     
+    executeSubmit();
+  };
+
+  const executeSubmit = async () => {
     setIsSubmitting(true);
     
     try {
@@ -192,6 +218,14 @@ export default function QuizClient({ attempt, quiz, questions, initialAnswers }:
           {isSubmitting ? "Submitting..." : "Submit Quiz"}
         </button>
       </div>
+
+      <ConfirmModal
+        isOpen={confirmModal.isOpen}
+        title={confirmModal.title}
+        message={confirmModal.message}
+        onConfirm={confirmModal.onConfirm}
+        onCancel={() => setConfirmModal(prev => ({ ...prev, isOpen: false }))}
+      />
     </div>
   );
 }

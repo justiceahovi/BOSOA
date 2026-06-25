@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import OverrideForm from "@/components/OverrideForm";
+import { MarkGradedButton } from "@/components/MarkGradedButton";
 
 export default async function AttemptReviewPage({ params }: { params: Promise<{ id: string }> }) {
   const session = await getServerSession(authOptions);
@@ -43,15 +44,23 @@ export default async function AttemptReviewPage({ params }: { params: Promise<{ 
 
   return (
     <div className="p-8 max-w-4xl mx-auto">
-      <div className="mb-6">
-        <Link href={`/teacher/quizzes/${attempt.quizId}/attempts`} className="text-blue-600 hover:underline mb-4 inline-block">&larr; Back to Quiz Attempts</Link>
-        <h1 className="text-3xl font-bold mb-2">Review Attempt: {attempt.student.username}</h1>
-        <div className="text-gray-600">
-          Quiz: {attempt.quiz.title} | Status: <span className="font-semibold">{attempt.status}</span>
+      <div className="mb-6 flex justify-between items-start">
+        <div>
+          <Link href={`/teacher/quizzes/${attempt.quizId}/attempts`} className="text-blue-600 hover:underline mb-4 inline-block">&larr; Back to Quiz Attempts</Link>
+          <h1 className="text-3xl font-bold mb-2">Review Attempt: {attempt.student.username}</h1>
+          <div className="text-gray-600">
+            Quiz: {attempt.quiz.title} | Status: <span className="font-semibold">{attempt.status}</span>
+          </div>
+          <div className="text-xl font-bold mt-4 p-4 bg-gray-100 rounded inline-block">
+            Total Score: {attempt.score !== null ? attempt.score : '-'} / {attempt.maxScore !== null ? attempt.maxScore : '-'}
+          </div>
         </div>
-        <div className="text-xl font-bold mt-4 p-4 bg-gray-100 rounded inline-block">
-          Total Score: {attempt.score !== null ? attempt.score : '-'} / {attempt.maxScore !== null ? attempt.maxScore : '-'}
-        </div>
+        
+        {attempt.status !== "GRADED" && (
+          <div className="mt-8">
+            <MarkGradedButton attemptId={attempt.id} />
+          </div>
+        )}
       </div>
 
       <div className="space-y-8">

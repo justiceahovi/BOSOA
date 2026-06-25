@@ -3,6 +3,7 @@
 import { useState, useEffect, use } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { ConfirmModal } from "@/components/ConfirmModal";
 
 export default function QuizEditorPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -10,6 +11,18 @@ export default function QuizEditorPage({ params }: { params: Promise<{ id: strin
   const [quiz, setQuiz] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const [confirmModal, setConfirmModal] = useState<{
+    isOpen: boolean;
+    title: string;
+    message: string;
+    onConfirm: () => void;
+  }>({
+    isOpen: false,
+    title: "",
+    message: "",
+    onConfirm: () => {},
+  });
 
   // Question Form State
   const [showQuestionForm, setShowQuestionForm] = useState(false);
@@ -28,10 +41,15 @@ export default function QuizEditorPage({ params }: { params: Promise<{ id: strin
   const [isGenerating, setIsGenerating] = useState(false);
   const [regeneratingId, setRegeneratingId] = useState<string | null>(null);
   const [materials, setMaterials] = useState<any[]>([]);
-  const [aiForm, setAiForm] = useState({
+  const [aiForm, setAiForm] = useState<{
+    difficulty: string;
+    numQuestions: number;
+    typeMix: string[];
+    materialId: string;
+  }>({
     difficulty: "MEDIUM",
     numQuestions: 5,
-    typeMix: "Mixed Multiple Choice, True/False, and Short Answer",
+    typeMix: ["Multiple Choice", "True/False", "Short Answer"],
     materialId: ""
   });
 
@@ -54,7 +72,7 @@ export default function QuizEditorPage({ params }: { params: Promise<{ id: strin
 
   const handlePublishToggle = async () => {
     if (!quiz) return;
-    
+
     // Client-side validation for publish
     if (!quiz.isPublished) {
       if (quiz.questions.length === 0) {
@@ -83,20 +101,27 @@ export default function QuizEditorPage({ params }: { params: Promise<{ id: strin
     }
   };
 
-  const handleDeleteQuiz = async () => {
-    if (!confirm("Are you sure you want to delete this quiz?")) return;
-    try {
-      const res = await fetch(`/api/quizzes/${quiz.id}`, { method: "DELETE" });
-      if (!res.ok) throw new Error("Failed to delete quiz");
-      router.push("/teacher/dashboard");
-    } catch (err: any) {
-      alert(err.message);
-    }
+  const handleDeleteQuiz = () => {
+    setConfirmModal({
+      isOpen: true,
+      title: "Delete Quiz",
+      message: "Are you sure you want to delete this quiz?",
+      onConfirm: async () => {
+        setConfirmModal(prev => ({ ...prev, isOpen: false }));
+        try {
+          const res = await fetch(`/api/quizzes/${quiz.id}`, { method: "DELETE" });
+          if (!res.ok) throw new Error("Failed to delete quiz");
+          router.push("/teacher/dashboard");
+        } catch (err: any) {
+          alert(err.message);
+        }
+      }
+    });
   };
 
   const handleQuestionSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     // Pre-process options for MCQ
     let finalOptions = null;
     if (qForm.type === "MCQ") {
@@ -142,15 +167,22 @@ export default function QuizEditorPage({ params }: { params: Promise<{ id: strin
     }
   };
 
-  const handleDeleteQuestion = async (qId: string) => {
-    if (!confirm("Delete this question?")) return;
-    try {
-      const res = await fetch(`/api/quizzes/${quiz.id}/questions/${qId}`, { method: "DELETE" });
-      if (!res.ok) throw new Error("Failed to delete question");
-      fetchQuiz();
-    } catch (err: any) {
-      alert(err.message);
-    }
+  const handleDeleteQuestion = (qId: string) => {
+    setConfirmModal({
+      isOpen: true,
+      title: "Delete Question",
+      message: "Delete this question?",
+      onConfirm: async () => {
+        setConfirmModal(prev => ({ ...prev, isOpen: false }));
+        try {
+          const res = await fetch(`/api/quizzes/${quiz.id}/questions/${qId}`, { method: "DELETE" });
+          if (!res.ok) throw new Error("Failed to delete question");
+          fetchQuiz();
+        } catch (err: any) {
+          alert(err.message);
+        }
+      }
+    });
   };
 
   const fetchMaterials = async () => {
@@ -182,6 +214,7 @@ export default function QuizEditorPage({ params }: { params: Promise<{ id: strin
           subject: quiz.subject,
           topic: quiz.topic,
           ...aiForm,
+          typeMix: aiForm.typeMix.join(", "),
           materialId: aiForm.materialId || undefined
         })
       });
@@ -196,23 +229,30 @@ export default function QuizEditorPage({ params }: { params: Promise<{ id: strin
     }
   };
 
-  const handleRegenerateQuestion = async (qId: string) => {
-    if (!confirm("Are you sure you want to AI-regenerate this question? The current content will be replaced.")) return;
-    setRegeneratingId(qId);
-    try {
-      const res = await fetch(`/api/quizzes/${quiz.id}/questions/${qId}/regenerate`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ materialId: aiForm.materialId || undefined })
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to regenerate question");
-      fetchQuiz();
-    } catch (err: any) {
-      alert(err.message);
-    } finally {
-      setRegeneratingId(null);
-    }
+  const handleRegenerateQuestion = (qId: string) => {
+    setConfirmModal({
+      isOpen: true,
+      title: "Regenerate Question",
+      message: "Are you sure you want to AI-regenerate this question? The current content will be replaced.",
+      onConfirm: async () => {
+        setConfirmModal(prev => ({ ...prev, isOpen: false }));
+        setRegeneratingId(qId);
+        try {
+          const res = await fetch(`/api/quizzes/${quiz.id}/questions/${qId}/regenerate`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ materialId: aiForm.materialId || undefined })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || "Failed to regenerate question");
+          fetchQuiz();
+        } catch (err: any) {
+          alert(err.message);
+        } finally {
+          setRegeneratingId(null);
+        }
+      }
+    });
   };
 
   const handleReorder = async (qId: string, currentOrder: number, direction: 'up' | 'down') => {
@@ -281,16 +321,15 @@ export default function QuizEditorPage({ params }: { params: Promise<{ id: strin
           </Link>
           <h1 className="text-3xl font-bold">{quiz.title}</h1>
           <p className="text-gray-600">
-            {quiz.subject} - {quiz.topic} | {quiz.difficulty} 
+            {quiz.subject} - {quiz.topic} | {quiz.difficulty}
             {quiz.timeLimitMinutes && ` | ${quiz.timeLimitMinutes} min`}
           </p>
         </div>
         <div className="flex space-x-3">
           <button
             onClick={handlePublishToggle}
-            className={`px-4 py-2 rounded font-medium text-white transition ${
-              quiz.isPublished ? 'bg-yellow-500 hover:bg-yellow-600' : 'bg-green-600 hover:bg-green-700'
-            }`}
+            className={`px-4 py-2 rounded font-medium text-white transition ${quiz.isPublished ? 'bg-yellow-500 hover:bg-yellow-600' : 'bg-green-600 hover:bg-green-700'
+              }`}
           >
             {quiz.isPublished ? "Unpublish" : "Publish Quiz"}
           </button>
@@ -312,7 +351,7 @@ export default function QuizEditorPage({ params }: { params: Promise<{ id: strin
                 onClick={handleOpenAIModal}
                 className="px-4 py-2 bg-purple-600 text-white rounded hover:bg-purple-700 transition font-medium"
               >
-                ✨ AI Generate
+                ✨ Generate with AI
               </button>
               <button
                 onClick={() => { resetQForm(); setShowQuestionForm(true); }}
@@ -357,15 +396,26 @@ export default function QuizEditorPage({ params }: { params: Promise<{ id: strin
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium mb-1">Question Type Mix</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. 3 MCQ, 2 Short Answer"
-                      value={aiForm.typeMix}
-                      onChange={(e) => setAiForm({ ...aiForm, typeMix: e.target.value })}
-                      className="w-full p-2 border rounded"
-                    />
-                    <p className="text-xs text-gray-500 mt-1">Describe the types of questions you want.</p>
+                    <label className="block text-sm font-medium mb-2">Question Type Mix</label>
+                    <div className="space-y-2">
+                      {["Multiple Choice", "True/False", "Short Answer"].map((type) => (
+                        <label key={type} className="flex items-center space-x-2 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={aiForm.typeMix.includes(type)}
+                            onChange={(e) => {
+                              if (e.target.checked) {
+                                setAiForm({ ...aiForm, typeMix: [...aiForm.typeMix, type] });
+                              } else {
+                                setAiForm({ ...aiForm, typeMix: aiForm.typeMix.filter(t => t !== type) });
+                              }
+                            }}
+                            className="rounded border-gray-300 text-purple-600 focus:ring-purple-500 w-4 h-4"
+                          />
+                          <span className="text-sm">{type}</span>
+                        </label>
+                      ))}
+                    </div>
                   </div>
                   <div>
                     <label className="block text-sm font-medium mb-1">Source Material (Optional)</label>
@@ -407,7 +457,7 @@ export default function QuizEditorPage({ params }: { params: Promise<{ id: strin
         {showQuestionForm && (
           <form onSubmit={handleQuestionSubmit} className="mb-8 p-4 bg-gray-50 border rounded">
             <h3 className="font-semibold mb-4">{editingQuestionId ? 'Edit Question' : 'New Question'}</h3>
-            
+
             <div className="grid grid-cols-2 gap-4 mb-4">
               <div>
                 <label className="block text-sm font-medium mb-1">Type</label>
@@ -467,10 +517,10 @@ export default function QuizEditorPage({ params }: { params: Promise<{ id: strin
 
             <div className="mb-4">
               <label className="block text-sm font-medium mb-1">
-                Correct Answer * 
+                Correct Answer *
                 {qForm.type === "SHORT_ANSWER" && " (Model Answer / Rubric)"}
               </label>
-              
+
               {qForm.type === "TRUE_FALSE" ? (
                 <select
                   required
@@ -542,7 +592,7 @@ export default function QuizEditorPage({ params }: { params: Promise<{ id: strin
               <div key={q.id} className="border rounded p-4 flex gap-4">
                 {/* Order Controls */}
                 <div className="flex flex-col items-center justify-center space-y-1 bg-gray-50 p-2 rounded">
-                  <button 
+                  <button
                     disabled={index === 0}
                     onClick={() => handleReorder(q.id, q.order, 'up')}
                     className="text-gray-500 hover:text-blue-600 disabled:opacity-30"
@@ -550,7 +600,7 @@ export default function QuizEditorPage({ params }: { params: Promise<{ id: strin
                     ↑
                   </button>
                   <span className="text-xs font-bold">{index + 1}</span>
-                  <button 
+                  <button
                     disabled={index === quiz.questions.length - 1}
                     onClick={() => handleReorder(q.id, q.order, 'down')}
                     className="text-gray-500 hover:text-blue-600 disabled:opacity-30"
@@ -566,8 +616,8 @@ export default function QuizEditorPage({ params }: { params: Promise<{ id: strin
                       {q.type.replace('_', ' ')}
                     </span>
                     <div className="space-x-2">
-                      <button 
-                        onClick={() => handleRegenerateQuestion(q.id)} 
+                      <button
+                        onClick={() => handleRegenerateQuestion(q.id)}
                         disabled={regeneratingId === q.id}
                         className="text-sm text-purple-600 hover:underline disabled:opacity-50"
                       >
@@ -578,7 +628,7 @@ export default function QuizEditorPage({ params }: { params: Promise<{ id: strin
                     </div>
                   </div>
                   <p className="font-medium mb-2">{q.text}</p>
-                  
+
                   {q.type === "MCQ" && q.options && (
                     <ul className="list-disc pl-5 mb-2 text-sm text-gray-700">
                       {JSON.parse(q.options).map((opt: string, i: number) => (
@@ -588,7 +638,7 @@ export default function QuizEditorPage({ params }: { params: Promise<{ id: strin
                       ))}
                     </ul>
                   )}
-                  
+
                   <div className="text-sm bg-green-50 p-2 rounded text-green-800">
                     <strong>Correct Answer:</strong> {q.correctAnswer || <span className="text-red-500">MISSING</span>}
                   </div>
@@ -598,6 +648,14 @@ export default function QuizEditorPage({ params }: { params: Promise<{ id: strin
           </div>
         )}
       </div>
+
+      <ConfirmModal
+        isOpen={confirmModal.isOpen}
+        title={confirmModal.title}
+        message={confirmModal.message}
+        onConfirm={confirmModal.onConfirm}
+        onCancel={() => setConfirmModal(prev => ({ ...prev, isOpen: false }))}
+      />
     </div>
   );
 }

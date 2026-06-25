@@ -104,39 +104,9 @@ export default async function QuizAttemptsPage({ params }: { params: Promise<{ i
         </div>
       </div>
 
-      {/* Per-Question Breakdown */}
-      {questionStats.length > 0 && submittedAttempts.length > 0 && (
-        <div className="bg-white border rounded-lg shadow mb-8 p-6">
-          <h2 className="text-xl font-bold mb-4">Per-Question Accuracy</h2>
-          <div className="space-y-4">
-            {questionStats.map((qs, i) => (
-              <div key={qs.id}>
-                <div className="flex justify-between items-center mb-1">
-                  <span className="text-sm font-medium text-gray-700 truncate w-3/4">
-                    {i + 1}. {qs.text}
-                  </span>
-                  <span className={`text-sm font-bold ${qs.accuracy >= 70 ? 'text-green-600' : qs.accuracy >= 40 ? 'text-yellow-600' : 'text-red-600'}`}>
-                    {qs.accuracy}%
-                  </span>
-                </div>
-                <div className="w-full bg-gray-200 rounded-full h-2">
-                  <div 
-                    className={`h-2 rounded-full ${qs.accuracy >= 70 ? 'bg-green-500' : qs.accuracy >= 40 ? 'bg-yellow-500' : 'bg-red-500'}`}
-                    style={{ width: `${qs.accuracy}%` }}
-                  ></div>
-                </div>
-                <div className="text-xs text-gray-500 mt-1">
-                  Type: {qs.type} | Difficulty: {qs.difficulty} | Responses: {qs.totalResponses}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
       {/* Attempts List */}
       <h2 className="text-2xl font-bold mb-4">Student Attempts</h2>
-      <div className="bg-white border rounded-lg shadow overflow-hidden">
+      <div className="bg-white border rounded-lg shadow overflow-hidden mb-8">
         {quiz.attempts.length === 0 ? (
           <div className="p-8 text-center text-gray-500">
             No attempts have been made for this quiz yet.
@@ -186,6 +156,36 @@ export default async function QuizAttemptsPage({ params }: { params: Promise<{ i
           </table>
         )}
       </div>
+
+      {/* Per-Question Breakdown */}
+      {questionStats.length > 0 && submittedAttempts.length > 0 && (
+        <div className="bg-white border rounded-lg shadow mb-8 p-6">
+          <h2 className="text-xl font-bold mb-4">Per-Question Accuracy</h2>
+          <div className="space-y-4">
+            {questionStats.map((qs, i) => (
+              <div key={qs.id}>
+                <div className="flex justify-between items-center mb-1">
+                  <span className="text-sm font-medium text-gray-700 truncate w-3/4">
+                    {i + 1}. {qs.text}
+                  </span>
+                  <span className={`text-sm font-bold ${qs.accuracy >= 70 ? 'text-green-600' : qs.accuracy >= 40 ? 'text-yellow-600' : 'text-red-600'}`}>
+                    {qs.accuracy}%
+                  </span>
+                </div>
+                <div className="w-full bg-gray-200 rounded-full h-2">
+                  <div 
+                    className={`h-2 rounded-full ${qs.accuracy >= 70 ? 'bg-green-500' : qs.accuracy >= 40 ? 'bg-yellow-500' : 'bg-red-500'}`}
+                    style={{ width: `${qs.accuracy}%` }}
+                  ></div>
+                </div>
+                <div className="text-xs text-gray-500 mt-1">
+                  Type: {qs.type} | Difficulty: {qs.difficulty} | Responses: {qs.totalResponses}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

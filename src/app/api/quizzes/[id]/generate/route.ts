@@ -14,7 +14,7 @@ export async function POST(
 ) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || session.user.role !== "TEACHER") {
+    if (!session || (session.user as any).role !== "TEACHER") {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -27,7 +27,7 @@ export async function POST(
       include: { questions: true }
     });
 
-    if (!quiz || quiz.teacherId !== session.user.id) {
+    if (!quiz || quiz.teacherId !== (session.user as any).id) {
       return NextResponse.json({ error: "Quiz not found" }, { status: 404 });
     }
 
@@ -36,7 +36,7 @@ export async function POST(
       const material = await prisma.material.findUnique({
         where: { id: materialId }
       });
-      if (material && material.teacherId === session.user.id) {
+      if (material && material.teacherId === (session.user as any).id) {
         contextText = material.extractedText.slice(0, 15000);
       }
     }

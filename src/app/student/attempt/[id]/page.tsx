@@ -68,18 +68,32 @@ export default async function AttemptPage({ params }: { params: Promise<{ id: st
         <div className="space-y-6">
           {orderedQuestions.map((q: any, idx: number) => {
             const answer = attempt.answers.find((a: any) => a.questionId === q.id);
-            const isPending = q.type === "SHORT_ANSWER" && answer?.isCorrect === null;
+            const isPending = q.type === "SHORT_ANSWER" && answer?.aiGradeScore === null && answer?.teacherOverrideScore === null;
             
             let bgClass = "bg-white";
             let borderClass = "border-gray-200";
             
             if (!isPending && answer) {
-              if (answer.isCorrect === true) {
-                bgClass = "bg-green-50";
-                borderClass = "border-green-300";
-              } else if (answer.isCorrect === false) {
-                bgClass = "bg-red-50";
-                borderClass = "border-red-300";
+              if (q.type === "SHORT_ANSWER") {
+                const earnedScore = answer.teacherOverrideScore !== null ? answer.teacherOverrideScore : answer.aiGradeScore;
+                if (earnedScore === 1) {
+                  bgClass = "bg-green-50";
+                  borderClass = "border-green-300";
+                } else if (earnedScore === 0) {
+                  bgClass = "bg-red-50";
+                  borderClass = "border-red-300";
+                } else {
+                  bgClass = "bg-yellow-50";
+                  borderClass = "border-yellow-300";
+                }
+              } else {
+                if (answer.isCorrect === true) {
+                  bgClass = "bg-green-50";
+                  borderClass = "border-green-300";
+                } else if (answer.isCorrect === false) {
+                  bgClass = "bg-red-50";
+                  borderClass = "border-red-300";
+                }
               }
             }
 
@@ -93,12 +107,14 @@ export default async function AttemptPage({ params }: { params: Promise<{ id: st
                   <div>
                     {isPending ? (
                       <span className="bg-yellow-100 text-yellow-800 text-sm px-2 py-1 rounded font-medium">Pending AI Grading...</span>
+                    ) : q.type === "SHORT_ANSWER" ? (
+                      <span className="bg-blue-100 text-blue-800 text-sm px-2 py-1 rounded font-medium">
+                        Graded: {answer?.teacherOverrideScore !== null ? answer?.teacherOverrideScore : answer?.aiGradeScore}/1
+                      </span>
+                    ) : answer?.isCorrect ? (
+                      <span className="bg-green-100 text-green-800 text-sm px-2 py-1 rounded font-medium">Correct</span>
                     ) : (
-                      answer?.isCorrect ? (
-                        <span className="bg-green-100 text-green-800 text-sm px-2 py-1 rounded font-medium">Correct</span>
-                      ) : (
-                        <span className="bg-red-100 text-red-800 text-sm px-2 py-1 rounded font-medium">Incorrect</span>
-                      )
+                      <span className="bg-red-100 text-red-800 text-sm px-2 py-1 rounded font-medium">Incorrect</span>
                     )}
                   </div>
                 </div>
