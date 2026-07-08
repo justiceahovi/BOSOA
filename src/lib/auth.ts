@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs"
 import { prisma } from "./prisma"
 
 export const authOptions: AuthOptions = {
+  secret: process.env.NEXTAUTH_SECRET || "supersecret123",
   providers: [
     CredentialsProvider({
       name: 'Credentials',

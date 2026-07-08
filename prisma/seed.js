@@ -14,6 +14,17 @@ async function main() {
     },
   })
   console.log('Seeded teacher:', teacher.username)
+
+  const student = await prisma.user.upsert({
+    where: { username: 'student1' },
+    update: {},
+    create: {
+      username: 'student1',
+      passwordHash,
+      role: 'STUDENT',
+    },
+  })
+  console.log('Seeded student:', student.username)
 }
 main()
   .then(async () => {
