@@ -1,9 +1,7 @@
 import NextAuth, { AuthOptions } from "next-auth"
 import CredentialsProvider from "next-auth/providers/credentials"
-import { PrismaClient } from "@prisma/client"
 import bcrypt from "bcryptjs"
-
-const prisma = new PrismaClient()
+import { prisma } from "./prisma"
 
 export const authOptions: AuthOptions = {
   providers: [
@@ -52,5 +50,8 @@ export const authOptions: AuthOptions = {
   },
   session: {
     strategy: "jwt"
+  },
+  pages: {
+    signIn: '/login',
   },
 }
