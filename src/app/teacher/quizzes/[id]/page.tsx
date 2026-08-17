@@ -347,6 +347,12 @@ export default function QuizEditorPage({ params }: { params: Promise<{ id: strin
           <h2 className="text-xl font-bold">Questions ({quiz.questions?.length || 0})</h2>
           {!showQuestionForm && (
             <div className="space-x-3">
+              <Link
+                href={`/teacher/quizzes/${quiz.id}/print`}
+                className="px-4 py-2 bg-gray-200 text-gray-800 rounded hover:bg-gray-300 transition font-medium inline-block"
+              >
+                🖨️ Print Quiz
+              </Link>
               <button
                 onClick={handleOpenAIModal}
                 className="px-4 py-2 bg-purple-600 text-white rounded hover:bg-purple-700 transition font-medium"
